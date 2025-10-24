@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+{% load i18n %}
+{% load static %}
+<html lang="{{ LANGUAGE_CODE }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% trans "Translator" %} - {% trans "Know Your Rights" %}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.8.1/font/bootstrap-icons.css">
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f8f9fa;
+        }
+        .header {
+            background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);
+            color: white;
+            padding: 2rem 0;
+            margin-bottom: 2rem;
+            border-radius: 0 0 10px 10px;
+        }
+        .footer {
+            padding: 2rem 0;
+            color: #6c757d;
+            margin-top: 3rem;
+        }
+        .translator-card {
+            background-color: white;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            margin-bottom: 2rem;
+        }
+        .translator-header {
+            background-color: #f1f8ff;
+            padding: 1.5rem;
+            border-bottom: 1px solid #e9ecef;
+        }
+        .translator-body {
+            padding: 2rem;
+        }
+        .translation-controls {
+            display: flex;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+        .language-arrow {
+            margin: 0 1rem;
+            font-size: 1.5rem;
+            color: #6c757d;
+            cursor: pointer;
+        }
+        .language-arrow:hover {
+            color: #2575fc;
+        }
+        .input-area {
+            border-radius: 10px 10px 0 0;
+            resize: none;
+            min-height: 150px;
+            padding: 1rem;
+            font-size: 1.1rem;
+            border: 2px solid #e9ecef;
+            border-bottom: none;
+        }
+        .output-area {
+            border-radius: 0 0 10px 10px;
+            min-height: 150px;
+            padding: 1rem;
+            font-size: 1.1rem;
+            background-color: #f8f9fa;
+            border: 2px solid #e9ecef;
+            border-top: 1px solid #e9ecef;
+        }
+        .mic-btn {
+            position: absolute;
+            bottom: 10px;
+            right: 10px;
+            background-color: #2575fc;
+            color: white;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            border: none;
+        }
+        .mic-btn:hover {
+            background-color: #6a11cb;
+        }
+        .mic-btn.active {
+            background-color: #dc3545;
+        }
+        .translate-btn {
+            margin-top: 1rem;
+            padding: 0.75rem 2rem;
+            font-weight: 500;
+        }
+        .speech-icon {
+            font-size: 1.25rem;
+        }
+        .saved-phrases {
+            margin-top: 2rem;
+        }
+        .phrase-badge {
+            background-color: #e9ecef;
+            border-radius: 50px;
+            padding: 0.5rem 1rem;
+            margin-right: 0.5rem;
+            margin-bottom: 0.5rem;
+            display: inline-block;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        .phrase-badge:hover {
+            background-color: #dee2e6;
+        }
+        .section-title {
+            font-weight: 600;
+            margin-bottom: 1rem;
+            color: #2575fc;
+        }
+        .history-item {
+            padding: 1rem;
+            border-bottom: 1px solid #e9ecef;
+            cursor: pointer;
+        }
+        .history-item:last-child {
+            border-bottom: none;
+        }
+        .history-item:hover {
+            background-color: #f8f9fa;
+        }
+        .source-text {
+            font-weight: 500;
+        }
+        .target-text {
+            color: #6c757d;
+            font-style: italic;
+        }
+        .time-stamp {
+            font-size: 0.8rem;
+            color: #adb5bd;
+        }
+        .input-wrapper {
+            position: relative;
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <div class="header">
+        <div class="container">
+            <div class="row">
+                <div class="col-md-12 text-center">
+                    <h1>{% trans "Translator" %}</h1>
+                    <p class="lead">{% trans "Translate conversations in real-time" %}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <!-- Navigation Links -->
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{% url 'homepage' %}">{% trans "Home" %}</a></li>
+                <li class="breadcrumb-item active" aria-current="page">{% trans "Translator" %}</li>
+            </ol>
+        </nav>
+
+        <div class="row">
+            <!-- Main Translator -->
+            <div class="col-lg-8">
+                <div class="translator-card">
+                    <div class="translator-header">
+                        <h2 class="mb-0">{% trans "Real-time Translator" %}</h2>
+                        <p class="text-muted mb-0">{% trans "Translate between languages to communicate with authorities" %}</p>
+                    </div>
+                    <div class="translator-body">
+                        <!-- Language Selection -->
+                        <div class="translation-controls">
+                            <div class="flex-grow-1">
+                                <label for="sourceLanguage" class="form-label">{% trans "From" %}</label>
+                                <select id="sourceLanguage" class="form-select">
+                                    <option value="{{ LANGUAGE_CODE }}">{% trans "Your Language" %}</option>
+                                    {% for language in languages %}
+                                    <option value="{{ language.code }}">{{ language.name }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+
+                            <div class="language-arrow" onclick="swapLanguages()">
+                                <i class="bi bi-arrow-left-right"></i>
+                            </div>
+
+                            <div class="flex-grow-1">
+                                <label for="targetLanguage" class="form-label">{% trans "To" %}</label>
+                                <select id="targetLanguage" class="form-select">
+                                    {% for language in languages %}
+                                    <option value="{{ language.code }}">{{ language.name }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Translation Input/Output -->
+                        <form id="translationForm">
+                            <div class="input-wrapper mb-0">
+                                <textarea id="textToTranslate" class="form-control input-area" 
+                                    placeholder="{% trans 'Enter or speak text to translate...' %}"></textarea>
+                                <button type="button" id="micButton" class="mic-btn">
+                                    <i class="bi bi-mic-fill speech-icon"></i>
+                                </button>
+                            </div>
+
+                            <div id="translationOutput" class="output-area">
+                                <div class="d-flex h-100 align-items-center justify-content-center text-muted">
+                                    {% trans "Translation will appear here" %}
+                                </div>
+                            </div>
+
+                            <div class="d-grid gap-2">
+                                <button type="button" id="translateBtn" class="btn btn-primary translate-btn">
+                                    <i class="bi bi-translate me-2"></i> {% trans "Translate" %}
+                                </button>
+                            </div>
+                        </form>
+
+                        <!-- Quick Action Buttons -->
+                        <div class="d-flex justify-content-between mt-3">
+                            <button id="copyTranslationBtn" class="btn btn-outline-secondary" disabled>
+                                <i class="bi bi-clipboard me-1"></i> {% trans "Copy" %}
+                            </button>
+                            <button id="saveTranslationBtn" class="btn btn-outline-secondary" disabled>
+                                <i class="bi bi-bookmark me-1"></i> {% trans "Save Phrase" %}
+                            </button>
+                            <button id="speakTranslationBtn" class="btn btn-outline-secondary" disabled>
+                                <i class="bi bi-volume-up me-1"></i> {% trans "Speak" %}
+                            </button>
+                            <button id="shareTranslationBtn" class="btn btn-outline-secondary" disabled>
+                                <i class="bi bi-share me-1"></i> {% trans "Share" %}
+                            </button>
+                        </div>
+
+                        <!-- Common Saved Phrases -->
+                        <div class="saved-phrases">
+                            <h5 class="section-title">{% trans "Common Phrases" %}</h5>
+                            <div class="phrases-container">
+                                <span class="phrase-badge" onclick="insertPhrase(this)">{% trans "I need medical assistance" %}</span>
+                                <span class="phrase-badge" onclick="insertPhrase(this)">{% trans "Can I speak to a lawyer?" %}</span>
+                                <span class="phrase-badge" onclick="insertPhrase(this)">{% trans "I don't understand" %}</span>
+                                <span class="phrase-badge" onclick="insertPhrase(this)">{% trans "Where is the nearest embassy?" %}</span>
+                                <span class="phrase-badge" onclick="insertPhrase(this)">{% trans "I have the right to remain silent" %}</span>
+                                <span class="phrase-badge" onclick="insertPhrase(this)">{% trans "I would like to see my identification documents" %}</span>
+                                <span class="phrase-badge" onclick="insertPhrase(this)">{% trans "Please speak slowly" %}</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sidebar -->
+            <div class="col-lg-4">
+                <!-- Translation History -->
+                <div class="card mb-4">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">{% trans "Recent Translations" %}</h5>
+                        <button class="btn btn-sm btn-outline-secondary">
+                            <i class="bi bi-trash"></i> {% trans "Clear" %}
+                        </button>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="history-list">
+                            <!-- This would be populated dynamically -->
+                            <div class="history-item" onclick="loadHistoryItem(this)">
+                                <div class="source-text">{% trans "I need medical assistance" %}</div>
+                                <div class="target-text">{% trans "I need medical assistance" %} ({% trans "translated" %})</div>
+                                <div class="time-stamp">5 {% trans "minutes ago" %}</div>
+                            </div>
+                            <div class="history-item" onclick="loadHistoryItem(this)">
+                                <div class="source-text">{% trans "Can I speak to a lawyer?" %}</div>
+                                <div class="target-text">{% trans "Can I speak to a lawyer?" %} ({% trans "translated" %})</div>
+                                <div class="time-stamp">10 {% trans "minutes ago" %}</div>
+                            </div>
+                            <div class="history-item" onclick="loadHistoryItem(this)">
+                                <div class="source-text">{% trans "I don't understand" %}</div>
+                                <div class="target-text">{% trans "I don't understand" %} ({% trans "translated" %})</div>
+                                <div class="time-stamp">15 {% trans "minutes ago" %}</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Helpful Tips -->
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0">{% trans "Translator Tips" %}</h5>
+                    </div>
+                    <div class="card-body">
+                        <ul class="list-unstyled">
+                            <li class="mb-3">
+                                <i class="bi bi-mic-fill text-primary me-2"></i>
+                                {% trans "Use the microphone button to speak instead of typing" %}
+                            </li>
+                            <li class="mb-3">
+                                <i class="bi bi-arrow-left-right text-primary me-2"></i>
+                                {% trans "Click the arrows to quickly swap languages" %}
+                            </li>
+                            <li class="mb-3">
+                                <i class="bi bi-bookmark text-primary me-2"></i>
+                                {% trans "Save frequently used phrases for quick access" %}
+                            </li>
+                            <li class="mb-3">
+                                <i class="bi bi-volume-up text-primary me-2"></i>
+                                {% trans "Use the speaker button to have translations read aloud" %}
+                            </li>
+                            <li>
+                                <i class="bi bi-exclamation-triangle text-warning me-2"></i>
+                                {% trans "For emergencies, always have official translation support if possible" %}
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="footer mt-5 bg-light">
+        <div class="container text-center">
+            <p>{% trans "Know Your Rights App - Helping you understand legal rights worldwide" %}</p>
+            <p>© {% now "Y" %} Rights App. {% trans "All rights reserved." %}</p>
+        </div>
+    </footer>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const translateBtn = document.getElementById('translateBtn');
+            const textToTranslate = document.getElementById('textToTranslate');
+            const translationOutput = document.getElementById('translationOutput');
+            const sourceLanguage = document.getElementById('sourceLanguage');
+            const targetLanguage = document.getElementById('targetLanguage');
+            const micButton = document.getElementById('micButton');
+            
+            const copyTranslationBtn = document.getElementById('copyTranslationBtn');
+            const saveTranslationBtn = document.getElementById('saveTranslationBtn');
+            const speakTranslationBtn = document.getElementById('speakTranslationBtn');
+            const shareTranslationBtn = document.getElementById('shareTranslationBtn');
+            
+            // Translation functionality
+            translateBtn.addEventListener('click', function() {
+                if (!textToTranslate.value.trim()) {
+                    return;
+                }
+                
+                translationOutput.innerHTML = '<div class="d-flex justify-content-center"><div class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading...</span></div></div>';
+                
+                fetch('{% url "translate" %}', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                        'X-CSRFToken': getCookie('csrftoken')
+                    },
+                    body: new URLSearchParams({
+                        'text': textToTranslate.value,
+                        'source_language': sourceLanguage.value,
+                        'target_language': targetLanguage.value
+                    })
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        translationOutput.textContent = data.translated_text;
+                        // Enable action buttons
+                        copyTranslationBtn.disabled = false;
+                        saveTranslationBtn.disabled = false;
+                        speakTranslationBtn.disabled = false;
+                        shareTranslationBtn.disabled = false;
+                    } else {
+                        translationOutput.textContent = '{% trans "Error: Translation failed. Please try again." %}';
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    translationOutput.textContent = '{% trans "Error: Translation failed. Please try again." %}';
+                });
+            });
+            
+            // Swap languages
+            window.swapLanguages = function() {
+                const sourceVal = sourceLanguage.value;
+                const targetVal = targetLanguage.value;
+                sourceLanguage.value = targetVal;
+                targetLanguage.value = sourceVal;
+                
+                // Also swap the text if translation was already done
+                if (translationOutput.textContent && 
+                    translationOutput.textContent !== '{% trans "Translation will appear here" %}' &&
+                    !translationOutput.innerHTML.includes('spinner-border')) {
+                    const inputText = textToTranslate.value;
+                    textToTranslate.value = translationOutput.textContent;
+                    translationOutput.textContent = inputText;
+                }
+            };
+            
+            // Insert saved phrase
+            window.insertPhrase = function(element) {
+                textToTranslate.value = element.textContent;
+                textToTranslate.focus();
+            };
+            
+            // Load history item
+            window.loadHistoryItem = function(element) {
+                const sourceText = element.querySelector('.source-text').textContent;
+                textToTranslate.value = sourceText;
+                translateBtn.click();
+            };
+            
+            // Speech recognition
+            let recognition;
+            if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+                recognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+                recognition.continuous = false;
+                recognition.interimResults = true;
+                
+                micButton.addEventListener('click', function() {
+                    if (micButton.classList.contains('active')) {
+                        recognition.stop();
+                        micButton.classList.remove('active');
+                    } else {
+                        textToTranslate.value = '';
+                        recognition.lang = sourceLanguage.value;
+                        recognition.start();
+                        micButton.classList.add('active');
+                    }
+                });
+                
+                recognition.onresult = function(event) {
+                    let interimTranscript = '';
+                    for (let i = event.resultIndex; i < event.results.length; i++) {
+                        if (event.results[i].isFinal) {
+                            textToTranslate.value += event.results[i][0].transcript;
+                        } else {
+                            interimTranscript += event.results[i][0].transcript;
+                            textToTranslate.value = interimTranscript;
+                        }
+                    }
+                };
+                
+                recognition.onend = function() {
+                    micButton.classList.remove('active');
+                };
+            } else {
+                micButton.style.display = 'none';
+            }
+            
+            // Copy translation
+            copyTranslationBtn.addEventListener('click', function() {
+                const textToCopy = translationOutput.textContent;
+                navigator.clipboard.writeText(textToCopy).then(() => {
+                    alert('{% trans "Translation copied to clipboard!" %}');
+                });
+            });
+            
+            // Speak translation
+            speakTranslationBtn.addEventListener('click', function() {
+                const textToSpeak = translationOutput.textContent;
+                if ('speechSynthesis' in window) {
+                    const speech = new SpeechSynthesisUtterance();
+                    speech.text = textToSpeak;
+                    speech.lang = targetLanguage.value;
+                    speechSynthesis.speak(speech);
+                } else {
+                    alert('{% trans "Speech synthesis is not supported in your browser." %}');
+                }
+            });
+            
+            // Share translation
+            shareTranslationBtn.addEventListener('click', function() {
+                if (navigator.share) {
+                    navigator.share({
+                        title: '{% trans "Translated Text" %}',
+                        text: translationOutput.textContent
+                    })
+                    .catch(error => console.log('Error sharing:', error));
+                } else {
+                    alert('{% trans "Sharing is not supported in your browser." %}');
+                }
+            });
+            
+            // Get CSRF token
+            function getCookie(name) {
+                let cookieValue = null;
+                if (document.cookie && document.cookie !== '') {
+                    const cookies = document.cookie.split(';');
+                    for (let i = 0; i < cookies.length; i++) {
+                        const cookie = cookies[i].trim();
+                        if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                            cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                            break;
+                        }
+                    }
+                }
+                return cookieValue;
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+{% load i18n %}
+{% load static %}
+<html lang="{{ LANGUAGE_CODE }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% trans "Rights Categories" %} - {% trans "Know Your Rights" %}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.8.1/font/bootstrap-icons.css">
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f8f9fa;
+        }
+        .header {
+            background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);
+            color: white;
+            padding: 2rem 0;
+            margin-bottom: 2rem;
+            border-radius: 0 0 10px 10px;
+        }
+        .category-card {
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            margin-bottom: 1.5rem;
+            border-radius: 10px;
+            overflow: hidden;
+            height: 100%;
+        }
+        .category-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+            cursor: pointer;
+        }
+        .category-icon {
+            width: 80px;
+            height: 80px;
+            object-fit: cover;
+            margin: 0 auto 15px;
+            display: block;
+        }
+        .category-icon-placeholder {
+            width: 80px;
+            height: 80px;
+            margin: 0 auto 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: #e9ecef;
+            border-radius: 50%;
+            font-size: 2rem;
+            color: #6c757d;
+        }
+        .footer {
+            padding: 2rem 0;
+            color: #6c757d;
+            margin-top: 3rem;
+        }
+        .nav-links {
+            margin-bottom: 1.5rem;
+        }
+        .nav-pills .nav-link.active {
+            background-color: #6a11cb;
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <div class="header">
+        <div class="container">
+            <div class="row">
+                <div class="col-md-12 text-center">
+                    <h1>{% trans "Rights Categories for" %} {{ country.name }}</h1>
+                    <p class="lead">{% trans "Select a category to learn about specific rights" %}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <!-- Navigation Links -->
+        <div class="nav-links">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{% url 'homepage' %}">{% trans "Home" %}</a></li>
+                    <li class="breadcrumb-item"><a href="{% url 'country_selection' %}">{% trans "Countries" %}</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">{{ country.name }}</li>
+                </ol>
+            </nav>
+
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <a href="{% url 'common_phrases' country_id=country.id %}" class="btn btn-outline-primary">
+                        <i class="bi bi-chat-dots"></i> {% trans "Common Phrases" %}
+                    </a>
+                </div>
+                
+                <div>
+                    {% if user.is_authenticated %}
+                    <a href="{% url 'user_profile' %}" class="btn btn-outline-secondary">
+                        <i class="bi bi-person"></i> {% trans "Profile" %}
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Categories -->
+        <h2 class="mb-4">{% trans "Select a Category" %}</h2>
+        
+        <div class="row">
+            {% for category in categories %}
+            <div class="col-md-4 col-sm-6">
+                <a href="{% url 'rights_information' country_id=country.id category_id=category.id %}" class="text-decoration-none">
+                    <div class="card category-card">
+                        <div class="card-body text-center">
+                            {% if category.icon %}
+                            <img src="{{ category.icon.url }}" alt="{{ category.name }}" class="category-icon">
+                            {% else %}
+                            <div class="category-icon-placeholder">
+                                <i class="bi bi-shield"></i>
+                            </div>
+                            {% endif %}
+                            <h5 class="card-title">{{ category.name }}</h5>
+                            {% if category.description %}
+                            <p class="card-text text-muted">{{ category.description|truncatechars:80 }}</p>
+                            {% endif %}
+                        </div>
+                    </div>
+                </a>
+            </div>
+            {% empty %}
+            <div class="col-12">
+                <div class="alert alert-info">
+                    <h4 class="alert-heading">{% trans "No Categories Available" %}</h4>
+                    <p>{% trans "There are currently no rights categories available for this country. Please check back later or select a different country." %}</p>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- Country Information -->
+        <div class="row mt-5">
+            <div class="col-md-12">
+                <div class="card">
+                    <div class="card-body">
+                        <div class="d-flex align-items-center">
+                            {% if country.flag_image %}
+                            <img src="{{ country.flag_image.url }}" alt="{{ country.name }}" style="width: 60px; height: 40px; object-fit: cover; margin-right: 15px;">
+                            {% endif %}
+                            <h3 class="mb-0">{% trans "About Rights in" %} {{ country.name }}</h3>
+                        </div>
+                        <hr>
+                        <p>{% trans "This section provides information about various legal rights in" %} {{ country.name }}. {% trans "The information is organized by categories to help you quickly find what you need." %}</p>
+                        
+                        <h4>{% trans "Disclaimer" %}</h4>
+                        <p class="text-muted">{% trans "The information provided is for general guidance only and may not be completely up-to-date with recent legal changes. It should not be considered legal advice. In case of legal issues, please consult with a qualified attorney." %}</p>
+                        
+                        <h4>{% trans "How to Use This Information" %}</h4>
+                        <ul>
+                            <li>{% trans "Select a category that matches your situation" %}</li>
+                            <li>{% trans "Read through the rights information carefully" %}</li>
+                            <li>{% trans "Use the translation feature if needed" %}</li>
+                            <li>{% trans "Access common phrases that may help in communications" %}</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="footer mt-5 bg-light">
+        <div class="container text-center">
+            <p>{% trans "Know Your Rights App - Helping you understand legal rights worldwide" %}</p>
+            <p>© {% now "Y" %} Rights App. {% trans "All rights reserved." %}</p>
+        </div>
+    </footer>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

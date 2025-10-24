@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+{% load i18n %}
+{% load static %}
+<html lang="{{ LANGUAGE_CODE }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% trans "Common Phrases" %} - {% trans "Know Your Rights" %}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.8.1/font/bootstrap-icons.css">
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f8f9fa;
+        }
+        .header {
+            background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);
+            color: white;
+            padding: 2rem 0;
+            margin-bottom: 2rem;
+            border-radius: 0 0 10px 10px;
+        }
+        .footer {
+            padding: 2rem 0;
+            color: #6c757d;
+            margin-top: 3rem;
+        }
+        .phrase-card {
+            margin-bottom: 1.5rem;
+            border-radius: 10px;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .phrase-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        .phrase-original {
+            font-weight: 500;
+            color: #212529;
+        }
+        .phrase-translation {
+            color: #495057;
+            font-style: italic;
+        }
+        .phrase-context {
+            font-size: 0.875rem;
+            color: #6c757d;
+            margin-top: 0.5rem;
+        }
+        .copy-btn {
+            padding: 0.25rem 0.5rem;
+            font-size: 0.875rem;
+        }
+        .category-filter {
+            margin-bottom: 2rem;
+        }
+        .category-badge {
+            background-color: #e9ecef;
+            color: #495057;
+            padding: 0.35rem 0.75rem;
+            border-radius: 50rem;
+            display: inline-block;
+            margin-right: 0.5rem;
+            margin-bottom: 0.5rem;
+            cursor: pointer;
+            transition: background-color 0.2s ease;
+        }
+        .category-badge.active {
+            background-color: #6a11cb;
+            color: white;
+        }
+        .search-box {
+            margin-bottom: 1.5rem;
+        }
+        .search-input {
+            border-radius: 50rem;
+            padding-left: 2.5rem;
+        }
+        .search-icon {
+            position: absolute;
+            left: 1rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #6c757d;
+        }
+        .section-title {
+            border-bottom: 2px solid #e9ecef;
+            padding-bottom: 0.75rem;
+            margin-bottom: 1.5rem;
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <div class="header">
+        <div class="container">
+            <div class="row">
+                <div class="col-md-12 text-center">
+                    <h1>{% trans "Common Phrases" %}</h1>
+                    <p class="lead">
+                        {% if category %}
+                            {% trans "Useful phrases for" %} {{ category.name }} {% trans "in" %} {{ country.name }}
+                        {% else %}
+                            {% trans "Useful phrases for interactions in" %} {{ country.name }}
+                        {% endif %}
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <!-- Navigation Links -->
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{% url 'homepage' %}">{% trans "Home" %}</a></li>
+                <li class="breadcrumb-item"><a href="{% url 'country_selection' %}">{% trans "Countries" %}</a></li>
+                <li class="breadcrumb-item"><a href="{% url 'rights_categories' country_id=country.id %}">{{ country.name }}</a></li>
+                {% if category %}
+                <li class="breadcrumb-item"><a href="{% url 'common_phrases' country_id=country.id %}">{% trans "Common Phrases" %}</a></li>
+                <li class="breadcrumb-item active" aria-current="page">{{ category.name }}</li>
+                {% else %}
+                <li class="breadcrumb-item active" aria-current="page">{% trans "Common Phrases" %}</li>
+                {% endif %}
+            </ol>
+        </nav>
+
+        <div class="row">
+            <div class="col-md-8">
+                <!-- Search Box -->
+                <div class="search-box">
+                    <div class="position-relative">
+                        <i class="bi bi-search search-icon"></i>
+                        <input type="text" id="phraseSearch" class="form-control search-input" placeholder="{% trans 'Search phrases...' %}">
+                    </div>
+                </div>
+
+                <!-- Categories Filter -->
+                {% if not category %}
+                <div class="category-filter">
+                    <h5 class="mb-3">{% trans "Filter by Category" %}:</h5>
+                    <div class="category-badges">
+                        <span class="category-badge active" data-category="all">{% trans "All Phrases" %}</span>
+                        {% for cat in country.rights.all %}
+                        <a href="{% url 'category_phrases' country_id=country.id category_id=cat.category.id %}" class="category-badge">
+                            {{ cat.category.name }}
+                        </a>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- Phrases List -->
+                <h3 class="section-title">
+                    {% if category %}
+                        {{ category.name }} {% trans "Phrases" %}
+                    {% else %}
+                        {% trans "All Phrases" %}
+                    {% endif %}
+                </h3>
+                
+                <div id="phrasesList">
+                    {% for phrase in phrases %}
+                    <div class="card phrase-card">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <div>
+                                    <p class="phrase-original mb-1">{{ phrase.phrase_text }}</p>
+                                    <p class="phrase-translation mb-0">{{ phrases_translations|get_item:phrase.id }}</p>
+                                    {% if phrase.context %}
+                                    <p class="phrase-context mb-0">{{ phrase.context }}</p>
+                                    {% endif %}
+                                </div>
+                                <div class="ms-3">
+                                    <button class="btn btn-sm btn-outline-primary copy-btn" onclick="copyToClipboard('{{ phrase.phrase_text|escapejs }}')">
+                                        <i class="bi bi-clipboard"></i> {% trans "Copy" %}
+                                    </button>
+                                </div>
+                            </div>
+                            {% if phrase.category %}
+                            <span class="badge bg-light text-dark">{{ phrase.category.name }}</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% empty %}
+                    <div class="alert alert-info">
+                        <h4 class="alert-heading">{% trans "No Phrases Available" %}</h4>
+                        <p>{% trans "There are currently no common phrases available for this selection. Please check back later or select a different category." %}</p>
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <!-- Pagination -->
+                {% if phrases.has_other_pages %}
+                <nav aria-label="Page navigation" class="my-4">
+                    <ul class="pagination justify-content-center">
+                        {% if phrases.has_previous %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ phrases.previous_page_number }}" aria-label="Previous">
+                                <span aria-hidden="true">&laquo;</span>
+                            </a>
+                        </li>
+                        {% else %}
+                        <li class="page-item disabled">
+                            <span class="page-link" aria-hidden="true">&laquo;</span>
+                        </li>
+                        {% endif %}
+                        
+                        {% for i in phrases.paginator.page_range %}
+                            {% if phrases.number == i %}
+                            <li class="page-item active"><span class="page-link">{{ i }}</span></li>
+                            {% else %}
+                            <li class="page-item"><a class="page-link" href="?page={{ i }}">{{ i }}</a></li>
+                            {% endif %}
+                        {% endfor %}
+                        
+                        {% if phrases.has_next %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ phrases.next_page_number }}" aria-label="Next">
+                                <span aria-hidden="true">&raquo;</span>
+                            </a>
+                        </li>
+                        {% else %}
+                        <li class="page-item disabled">
+                            <span class="page-link" aria-hidden="true">&raquo;</span>
+                        </li>
+                        {% endif %}
+                    </ul>
+                </nav>
+                {% endif %}
+            </div>
+
+            <div class="col-md-4">
+                <!-- Sidebar -->
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h5 class="mb-0">{% trans "Translator" %}</h5>
+                    </div>
+                    <div class="card-body">
+                        <p>{% trans "Need to translate a specific phrase?" %}</p>
+                        <a href="{% url 'rights_information' country_id=country.id category_id=1 %}#translator" class="btn btn-primary w-100">
+                            <i class="bi bi-translate"></i> {% trans "Go to Translator" %}
+                        </a>
+                    </div>
+                </div>
+
+                <!-- How to Use -->
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0">{% trans "How to Use These Phrases" %}</h5>
+                    </div>
+                    <div class="card-body">
+                        <ul class="list-unstyled">
+                            <li class="mb-3">
+                                <i class="bi bi-megaphone text-primary me-2"></i>
+                                {% trans "Practice pronouncing these phrases before you need them" %}
+                            </li>
+                            <li class="mb-3">
+                                <i class="bi bi-phone text-primary me-2"></i>
+                                {% trans "Save important phrases on your device for offline access" %}
+                            </li>
+                            <li class="mb-3">
+                                <i class="bi bi-card-text text-primary me-2"></i>
+                                {% trans "If you cannot pronounce a phrase, show the written text" %}
+                            </li>
+                            <li>
+                                <i class="bi bi-translate text-primary me-2"></i>
+                                {% trans "Use the translator for customized communication" %}
+                            </li>
+                        </ul>
+                        
+                        <hr>
+                        
+                        <p class="mb-0 text-muted small">
+                            {% trans "Disclaimer: While these phrases have been carefully translated, cultural and regional variations may exist. Use with appropriate context and respect for local customs." %}
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="footer mt-5 bg-light">
+        <div class="container text-center">
+            <p>{% trans "Know Your Rights App - Helping you understand legal rights worldwide" %}</p>
+            <p>© {% now "Y" %} Rights App. {% trans "All rights reserved." %}</p>
+        </div>
+    </footer>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Search functionality
+            const searchInput = document.getElementById('phraseSearch');
+            const phrasesList = document.getElementById('phrasesList');
+            const phrases = phrasesList.querySelectorAll('.phrase-card');
+            
+            searchInput.addEventListener('keyup', function() {
+                const searchTerm = this.value.toLowerCase();
+                
+                phrases.forEach(phrase => {
+                    const phraseText = phrase.querySelector('.phrase-original').textContent.toLowerCase();
+                    const translatedText = phrase.querySelector('.phrase-translation').textContent.toLowerCase();
+                    const contextElem = phrase.querySelector('.phrase-context');
+                    const context = contextElem ? contextElem.textContent.toLowerCase() : '';
+                    
+                    if (phraseText.includes(searchTerm) || translatedText.includes(searchTerm) || context.includes(searchTerm)) {
+                        phrase.style.display = '';
+                    } else {
+                        phrase.style.display = 'none';
+                    }
+                });
+            });
+            
+            // Copy to clipboard functionality
+            window.copyToClipboard = function(text) {
+                const textarea = document.createElement('textarea');
+                textarea.value = text;
+                document.body.appendChild(textarea);
+                textarea.select();
+                document.execCommand('copy');
+                document.body.removeChild(textarea);
+                
+                // Show a brief tooltip or notification
+                alert('{% trans "Phrase copied to clipboard!" %}');
+            };
+        });
+    </script>
+</body>
+</html>
